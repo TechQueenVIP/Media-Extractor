@@ -1,0 +1,10 @@
+fastapi==0.110.0
+uvicorn[standard]==0.28.0
+yt-dlp>=2024.04.09
+yt-dlp-ejs
+mutagen==1.47.0
+pydantic==2.6.4
+requests==2.31.0
+sse-starlette==2.0.0
+imageio-ffmpeg>=0.4.9
+python-multipart==0.0.9

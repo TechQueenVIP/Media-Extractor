@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070a11" />
+  <title>Universal Media Extractor</title>
+  <link rel="icon" href="favicon.ico?v=2" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+  <link rel="icon" type="image/png" href="favicon.png?v=2">
+  <link rel="apple-touch-icon" href="favicon.png?v=2">
+  <link rel="shortcut icon" href="favicon.svg?v=2">
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #070a11;
+      --panel: rgba(15, 21, 34, 0.82);
+      --card: rgba(8, 12, 21, 0.62);
+      --line: rgba(148, 163, 184, 0.14);
+      --line-strong: rgba(148, 163, 184, 0.24);
+      --text: #e8eef7;
+      --muted: #8b9ab0;
+      --accent: #f43f5e;
+      --accent-soft: #fb7185;
+      --green: #22c55e;
+    }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(58% 48% at 10% -10%, rgba(244, 63, 94, 0.20), transparent 70%),
+        radial-gradient(44% 40% at 100% 0%, rgba(99, 102, 241, 0.16), transparent 70%),
+        radial-gradient(50% 40% at 50% 112%, rgba(244, 63, 94, 0.08), transparent 70%);
+    }
+    .hidden { display: none !important; }
+    .page {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 920px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 44px 20px 22px;
+      display: flex;
+      flex-direction: column;
+    }
+    .hero { display: flex; justify-content: center; margin-bottom: 26px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      flex: none;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(145deg, #fb7185, #e11d48);
+      box-shadow: 0 12px 30px rgba(225, 29, 72, 0.35);
+    }
+    .brand-mark svg { width: 24px; height: 24px; }
+    h1 { margin: 0; font-size: 23px; font-weight: 750; letter-spacing: -0.02em; }
+    .tagline { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+    .panel {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.84), rgba(11, 16, 27, 0.92));
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(14px);
+    }
+    .lookup { display: flex; gap: 10px; align-items: stretch; }
+    .url-field {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 7px 5px 14px;
+      background: #0a0f1a;
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .url-field:focus-within {
+      border-color: rgba(244, 63, 94, 0.7);
+      box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.12);
+    }
+    .field-icon { display: flex; color: #64748b; flex: none; }
+    .field-icon svg { width: 17px; height: 17px; }
+    #urlInput {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+    }
+    #urlInput::placeholder { color: #55647a; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 14px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+    .btn svg { width: 15px; height: 15px; flex: none; }
+    .btn-ghost {
+      height: 34px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      background: rgba(148, 163, 184, 0.08);
+      color: #cbd5e1;
+      font-size: 12.5px;
+      border-radius: 10px;
+    }
+    .btn-ghost:hover { background: rgba(148, 163, 184, 0.15); }
+    .btn-primary {
+      padding: 0 22px;
+      min-height: 46px;
+      border: 0;
+      background: linear-gradient(135deg, #fb7185, #e11d48);
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(225, 29, 72, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.09); transform: translateY(-1px); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      animation: spin 0.8s linear infinite;
+      flex: none;
+    }
+    .spinner-sm {
+      width: 14px;
+      height: 14px;
+      border-color: rgba(244, 63, 94, 0.25);
+      border-top-color: var(--accent-soft);
+    }
+    .lookup-error {
+      margin: 10px 2px 0;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(248, 113, 113, 0.25);
+      background: rgba(127, 29, 29, 0.16);
+      color: #fca5a5;
+      font-size: 13px;
+      word-break: break-word;
+    }
+    #mediaCard { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); animation: rise 0.3s ease; }
+    .media-head { display: flex; gap: 16px; align-items: flex-start; }
+    .thumb-wrap {
+      width: 212px;
+      flex: none;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #0a0f1a;
+    }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media-meta { flex: 1; min-width: 0; }
+    #mediaTitle {
+      margin: 0 0 6px;
+      font-size: 17px;
+      line-height: 1.3;
+      font-weight: 680;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); }
+    .dot { width: 3px; height: 3px; border-radius: 50%; background: #475569; }
+    .chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(148, 163, 184, 0.1);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .divider { height: 1px; background: var(--line); margin: 18px 0 14px; }
+    .options { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 14px; }
+    .option-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+    .card-head svg { width: 15px; height: 15px; color: var(--accent-soft); flex: none; }
+    .card-hint {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: #64748b;
+    }
+    .tile-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .tile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(148, 163, 184, 0.06);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .tile:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.09);
+      border-color: rgba(244, 63, 94, 0.45);
+      transform: translateY(-1px);
+    }
+    .tile:active:not(:disabled) { transform: translateY(0); }
+    .tile:disabled { opacity: 0.45; cursor: default; }
+    .tile-icon {
+      width: 32px;
+      height: 32px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: rgba(244, 63, 94, 0.12);
+      color: var(--accent-soft);
+    }
+    .tile-icon svg { width: 16px; height: 16px; }
+    .tile--direct .tile-icon { background: rgba(56, 189, 248, 0.12); color: #38bdf8; }
+    .tile-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+    .tile-title { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-sub { margin-top: 2px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-empty { grid-column: 1 / -1; margin: 2px 0; font-size: 12.5px; color: var(--muted); }
+    .trim-card {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(8, 12, 21, 0.55);
+    }
+    .trim-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .switch-label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 650; cursor: pointer; user-select: none; }
+    .switch { position: relative; width: 36px; height: 20px; flex: none; }
+    .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--line-strong);
+      transition: background 0.2s ease, border-color 0.2s ease;
+      pointer-events: none;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .switch input:checked + .switch-track { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + .switch-track::after { transform: translateX(16px); background: #fff; }
+    .trim-times { display: flex; gap: 8px; }
+    .time-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: rgba(148, 163, 184, 0.08);
+      font-size: 12px;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+    }
+    .time-pill em {
+      font-style: normal;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+    .trim-sliders {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .trim-sliders label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+    .trim-sliders input[type="range"] { flex: 1; min-width: 0; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .progress-card {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(8, 12, 21, 0.65);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .progress-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .stage-wrap { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 650; color: #dbe6f5; min-width: 0; }
+    .percent { font-size: 13px; font-weight: 700; color: var(--accent-soft); font-variant-numeric: tabular-nums; flex: none; }
+    .bar { height: 8px; border-radius: 999px; background: #121a29; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.08); }
+    #progressBar {
+      width: 0;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f43f5e, #fb7185, #fda4af);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.45);
+      transition: width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+    .progress-card.is-complete { border-color: rgba(34, 197, 94, 0.3); background: rgba(20, 83, 45, 0.12); }
+    .progress-card.is-complete .stage-wrap { color: #86efac; }
+    .progress-card.is-complete .spinner { display: none; }
+    .progress-card.is-complete .percent { color: #86efac; }
+    .progress-card.is-complete #progressBar { background: linear-gradient(90deg, #16a34a, #4ade80); box-shadow: 0 0 14px rgba(34, 197, 94, 0.35); }
+    .progress-card.is-failed { border-color: rgba(248, 113, 113, 0.35); background: rgba(127, 29, 29, 0.12); }
+    .progress-card.is-failed .spinner { display: none; }
+    .progress-card.is-failed .stage-wrap { color: #fca5a5; }
+    .progress-card.is-failed .percent { color: #f87171; }
+    .progress-card.is-failed #progressBar { background: #ef4444; box-shadow: none; }
+    .progress-error {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #fca5a5;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .result-card {
+      margin-top: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      background: rgba(20, 83, 45, 0.22);
+      animation: rise 0.3s ease;
+    }
+    .result-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .result-icon {
+      width: 36px;
+      height: 36px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+    }
+    .result-icon svg { width: 18px; height: 18px; }
+    .result-info strong { display: block; font-size: 13.5px; }
+    .result-info span { font-size: 12px; color: #94a3b8; }
+    .btn-success {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 8px 22px rgba(34, 197, 94, 0.25);
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+    .btn-success:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-success svg { width: 15px; height: 15px; }
+    .foot { margin-top: auto; padding-top: 18px; text-align: center; font-size: 12px; color: #55647a; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @media (max-width: 700px) {
+      .page { padding: 26px 14px 24px; }
+      .hero { margin-bottom: 18px; }
+      .brand-mark { width: 42px; height: 42px; border-radius: 12px; }
+      .brand-mark svg { width: 21px; height: 21px; }
+      h1 { font-size: 19px; }
+      .panel { padding: 16px; border-radius: 20px; }
+      .lookup { flex-direction: column; }
+      .btn-primary { min-height: 44px; }
+      .media-head { flex-direction: column; }
+      .thumb-wrap { width: 100%; }
+      .options { grid-template-columns: 1fr; }
+      .result-card { flex-direction: column; align-items: stretch; }
+      .btn-success { justify-content: center; }
+      .trim-head { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+        </div>
+        <div>
+          <h1>Universal Media Extractor</h1>
+          <p class="tagline">Paste a link. Pick a format. Done.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="panel">
+      <section class="lookup">
+        <div class="url-field">
+          <span class="field-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </span>
+          <input id="urlInput" type="text" autocomplete="off" placeholder="Paste a YouTube video link..." />
+          <button id="pasteBtn" class="btn btn-ghost" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            Paste
+          </button>
+        </div>
+        <button id="inspectBtn" class="btn btn-primary" type="button">
+          <span id="inspectSpinner" class="spinner hidden" aria-hidden="true"></span>
+          <span id="inspectLabel">Inspect</span>
+        </button>
+      </section>
+      <p id="lookupError" class="lookup-error hidden" role="alert"></p>
+
+      <section id="mediaCard" class="hidden">
+        <div class="media-head">
+          <div class="thumb-wrap">
+            <img id="mediaThumbnail" src="" alt="" />
+          </div>
+          <div class="media-meta">
+            <h2 id="mediaTitle"></h2>
+            <div class="meta-row">
+              <span id="mediaAuthor"></span>
+              <span class="dot" aria-hidden="true"></span>
+              <span id="mediaDuration" class="chip"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="options">
+          <div class="option-card">
+            <div class="card-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+              Video
+              <span class="card-hint">MP4</span>
+            </div>
+            <div id="videoOptions" class="tile-grid"></div>
+          </div>
+
+          <div class="option-card">
+            <div class="card-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              Audio
+              <span class="card-hint">ID3 tagged</span>
+            </div>
+            <div class="tile-grid tile-grid--audio">
+              <button class="tile" type="button" data-type="audio" data-format="mp3" data-bitrate="320k">
+                <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+                <span class="tile-text"><span class="tile-title">MP3 · 320k</span><span class="tile-sub">High quality</span></span>
+              </button>
+              <button class="tile" type="button" data-type="audio" data-format="mp3" data-bitrate="192k">
+                <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+                <span class="tile-text"><span class="tile-title">MP3 · 192k</span><span class="tile-sub">Smaller file</span></span>
+              </button>
+              <button class="tile" type="button" data-type="audio" data-format="wav">
+                <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-7 3 14 3-18 3 18 2-7h4"/></svg></span>
+                <span class="tile-text"><span class="tile-title">WAV</span><span class="tile-sub">Lossless</span></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="trim-card">
+          <div class="trim-head">
+            <label class="switch-label" for="trimToggle">
+              <span class="switch">
+                <input type="checkbox" id="trimToggle" />
+                <span class="switch-track"></span>
+              </span>
+              <span>Trim clip</span>
+            </label>
+            <div id="trimTimestamps" class="trim-times">
+              <span class="time-pill"><em>Start</em><span id="lblStart">00:00:00</span></span>
+              <span class="time-pill"><em>End</em><span id="lblEnd">00:00:00</span></span>
+            </div>
+          </div>
+          <div id="trimSliders" class="hidden trim-sliders">
+            <label>Start <input type="range" id="startRange" min="0" value="0" /></label>
+            <label>End <input type="range" id="endRange" min="0" value="100" /></label>
+          </div>
+        </div>
+
+        <div id="progressContainer" class="hidden progress-card">
+          <div class="progress-top">
+            <div class="stage-wrap">
+              <span class="spinner spinner-sm" aria-hidden="true"></span>
+              <span id="progressStage">Starting</span>
+            </div>
+            <span id="progressPercent" class="percent">0%</span>
+          </div>
+          <div class="bar"><div id="progressBar"></div></div>
+          <p id="progressError" class="progress-error hidden"></p>
+        </div>
+
+        <div id="downloadContainer" class="hidden result-card">
+          <div class="result-info">
+            <span class="result-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+            </span>
+            <div>
+              <strong>File ready</strong>
+              <span id="resultMeta">Your download is prepared</span>
+            </div>
+          </div>
+          <a id="finalDownloadBtn" href="#" class="btn-success">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Save file
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">Runs locally · No ads · No watermarks</footer>
+  </div>
+
+  <script src="/app.js?v=5"></script>
+</body>
+</html>
