@@ -628,10 +628,12 @@ def execute_ffmpeg_job(job_id: str, payload: dict, loop: asyncio.AbstractEventLo
 # --- FastAPI App ---
 app = FastAPI()
 
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

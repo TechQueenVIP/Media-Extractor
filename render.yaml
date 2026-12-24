@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: universal-media-extractor-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: "*"

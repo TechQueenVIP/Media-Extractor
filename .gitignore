@@ -1,3 +1,14 @@
-
 downloads/
 *.mp4
+*.mp3
+*.wav
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vercel/
+
+# Local-only runtime/dev files
+cookies.txt
+cloudflared.exe

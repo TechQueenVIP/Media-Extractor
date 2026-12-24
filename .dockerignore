@@ -1,0 +1,15 @@
+.git
+.vercel
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+.venv
+venv
+downloads
+*.mp4
+*.mp3
+*.wav
+cookies.txt
+cloudflared.exe
+docker-compose.yml

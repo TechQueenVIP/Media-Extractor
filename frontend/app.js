@@ -2,6 +2,12 @@ let currentMediaData = null;
 let jobActive = false;
 
 const $ = (id) => document.getElementById(id);
+const API_BASE = String(window.UME_API_BASE || '').replace(/\/+$/, '');
+
+function apiUrl(path) {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path}`;
+}
 
 const ICONS = {
   external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
@@ -90,7 +96,7 @@ async function inspectUrl(url) {
   btn.disabled = true;
 
   try {
-    const res = await fetch('/api/v1/extract', {
+    const res = await fetch(apiUrl('/api/v1/extract'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url })
@@ -260,7 +266,7 @@ async function triggerJob(options) {
   setBusy(true);
 
   try {
-    const res = await fetch('/api/v1/jobs', {
+    const res = await fetch(apiUrl('/api/v1/jobs'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -294,7 +300,7 @@ function showJobFailure(message) {
 }
 
 function listenToEvents(jobId) {
-  const evtSource = new EventSource(`/api/v1/jobs/${jobId}/events`);
+  const evtSource = new EventSource(apiUrl(`/api/v1/jobs/${jobId}/events`));
   const progressContainer = $('progressContainer');
   const stage = $('progressStage');
   const percent = $('progressPercent');
@@ -319,7 +325,7 @@ function listenToEvents(jobId) {
       progressContainer.classList.remove('is-failed');
       progressContainer.classList.add('is-complete');
       downloadContainer.classList.remove('hidden');
-      finalBtn.href = data.download_url;
+      finalBtn.href = apiUrl(data.download_url);
       finalBtn.setAttribute('download', '');
       setBusy(false);
     } else if (stageName === 'FAILED') {
