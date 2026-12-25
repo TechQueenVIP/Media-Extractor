@@ -717,7 +717,7 @@ def working_direct_options(info: dict) -> List[dict]:
 
 
 @app.post("/api/v1/extract")
-async def extract(req: ExtractReq):
+def extract(req: ExtractReq):
     try:
         data = extract_with_fallback(req.url)
         formats = data.get("formats", []) or []

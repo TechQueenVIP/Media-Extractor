@@ -1,5 +1,6 @@
-// Backend origin for the API. Leave empty when the backend serves this frontend
-// from the same origin (local `python run.py` or the Docker deployment).
-// For a split deployment (e.g. frontend on Vercel, backend on Render), set this
-// to the backend's public origin, for example "https://ume-api.onrender.com".
-window.UME_API_BASE = "";
+// Backend origin for the API when the frontend is hosted separately (e.g. Vercel).
+// Local runs (`python run.py`) ignore this and always use the same origin.
+// The Render service (https://universal-media-extractor-api.onrender.com) is
+// blocked by YouTube's datacenter bot check, so it points at the tunnel that
+// fronts the local backend for now.
+window.UME_API_BASE = "https://drawn-comply-seq-organizing.trycloudflare.com";

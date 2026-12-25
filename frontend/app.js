@@ -2,7 +2,8 @@ let currentMediaData = null;
 let jobActive = false;
 
 const $ = (id) => document.getElementById(id);
-const API_BASE = String(window.UME_API_BASE || '').replace(/\/+$/, '');
+const IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname);
+const API_BASE = IS_LOCAL ? '' : String(window.UME_API_BASE || '').replace(/\/+$/, '');
 
 function apiUrl(path) {
   if (/^https?:\/\//i.test(path)) return path;
