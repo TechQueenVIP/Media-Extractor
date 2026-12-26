@@ -21,6 +21,7 @@ import re
 import json
 import glob
 import time
+import base64
 import asyncio
 import collections
 import tempfile
@@ -43,6 +44,10 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STORAGE_DIR = os.path.join(BASE_DIR, "downloads")
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
 COOKIES_FILE = os.path.join(BASE_DIR, "cookies.txt")
+COOKIES_SOURCE_FILE = os.environ.get("YTDLP_COOKIES_FILE", "").strip()
+COOKIES_SOURCE_B64 = os.environ.get("YTDLP_COOKIES_B64", "").strip()
+RUNTIME_COOKIES_FILE = os.path.join(tempfile.gettempdir(), "ume-youtube-cookies.txt")
+_cookies_lock = threading.Lock()
 os.makedirs(STORAGE_DIR, exist_ok=True)
 
 # --- Ensure FFmpeg is accessible ---
@@ -69,10 +74,36 @@ def get_js_runtime_options() -> dict:
 
 
 def ensure_cookies_file() -> str:
-    """Create a Netscape cookie jar if missing; yt-dlp fills it with anonymous visitor cookies.
+    """Return a writable Netscape cookie jar.
 
-    Having the jar lets yt-dlp use its web session and avoids most "confirm you're not a bot" checks.
+    When YTDLP_COOKIES_FILE or YTDLP_COOKIES_B64 is set (e.g. a Render secret file),
+    its contents are copied to a writable runtime jar so yt-dlp can refresh it.
+    Otherwise an anonymous jar is created and yt-dlp fills it with visitor cookies.
     """
+    if COOKIES_SOURCE_FILE or COOKIES_SOURCE_B64:
+        with _cookies_lock:
+            try:
+                content = None
+                if COOKIES_SOURCE_FILE and os.path.exists(COOKIES_SOURCE_FILE):
+                    with open(COOKIES_SOURCE_FILE, "rb") as fh:
+                        content = fh.read()
+                elif COOKIES_SOURCE_B64:
+                    content = base64.b64decode(COOKIES_SOURCE_B64)
+                if content:
+                    existing = None
+                    if os.path.exists(RUNTIME_COOKIES_FILE):
+                        with open(RUNTIME_COOKIES_FILE, "rb") as fh:
+                            existing = fh.read()
+                    if existing != content:
+                        with open(RUNTIME_COOKIES_FILE, "wb") as fh:
+                            fh.write(content)
+                        try:
+                            os.chmod(RUNTIME_COOKIES_FILE, 0o600)
+                        except OSError:
+                            pass
+                    return RUNTIME_COOKIES_FILE
+            except Exception as e:
+                print(f"[Cookies] Failed to load configured cookies source: {e}")
     if not os.path.exists(COOKIES_FILE):
         try:
             with open(COOKIES_FILE, "w", encoding="utf-8") as fh:
