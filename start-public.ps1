@@ -64,7 +64,7 @@ if (-not (Test-Url 'http://localhost:8000/')) {
   }
 }
 
-$cfg = Get-Content $configPath -Raw
+$cfg = [System.IO.File]::ReadAllText($configPath, [System.Text.Encoding]::UTF8)
 $m = [regex]::Match($cfg, 'UME_API_BASE\s*=\s*"([^"]*)"')
 $currentBase = if ($m.Success) { $m.Groups[1].Value } else { '' }
 $needDeploy = $true
@@ -126,7 +126,7 @@ if (-not $newBase) {
 if ($cfg -notmatch [regex]::Escape($newBase)) {
   $newCfg = [regex]::Replace($cfg, 'UME_API_BASE\s*=\s*"[^"]*"', "UME_API_BASE = `"$newBase`"")
   [System.IO.File]::WriteAllText($configPath, $newCfg, $utf8NoBom)
-  $idx = Get-Content $indexPath -Raw
+  $idx = [System.IO.File]::ReadAllText($indexPath, [System.Text.Encoding]::UTF8)
   $stamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
   $idx = [regex]::Replace($idx, 'config\.js\?v=\d+', "config.js?v=$stamp")
   [System.IO.File]::WriteAllText($indexPath, $idx, $utf8NoBom)
