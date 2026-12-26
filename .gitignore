@@ -12,3 +12,5 @@ venv/
 # Local-only runtime/dev files
 cookies.txt
 cloudflared.exe
+
+.vercel
