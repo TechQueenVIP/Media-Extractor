@@ -1,6 +1,10 @@
 param([switch]$SkipDeploy)
 
 $ErrorActionPreference = 'Continue'
+
+$mutex = New-Object System.Threading.Mutex($false, 'Local\UMEStartPublic')
+if (-not $mutex.WaitOne(0)) { exit 0 }
+
 $root = $PSScriptRoot
 $frontend = Join-Path $root 'frontend'
 $configPath = Join-Path $frontend 'config.js'
@@ -71,7 +75,8 @@ if ($currentBase -and ($currentBase -notmatch 'onrender\.com') -and (Test-Url "$
   $newBase = $currentBase
   if (-not $SkipDeploy) {
     try {
-      $liveCfg = (Invoke-WebRequest -Uri 'https://universal-media-extractor.vercel.app/config.js' -TimeoutSec 10 -UseBasicParsing).Content
+      $cacheBust = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+      $liveCfg = (Invoke-WebRequest -Uri "https://universal-media-extractor.vercel.app/config.js?t=$cacheBust" -TimeoutSec 10 -UseBasicParsing).Content
       if ($liveCfg -match [regex]::Escape($currentBase)) { $needDeploy = $false }
     } catch {}
   } else {
