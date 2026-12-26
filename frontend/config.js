@@ -2,5 +2,5 @@
 // Local runs (`python run.py`) ignore this and always use the same origin.
 // The Render service (https://universal-media-extractor-api.onrender.com) is
 // blocked by YouTube's datacenter bot check, so it points at the tunnel that
-// fronts the local backend for now.
-window.UME_API_BASE = "https://drawn-comply-seq-organizing.trycloudflare.com";
+// fronts the local backend for now. start-public.bat rewrites this on restart.
+window.UME_API_BASE = "https://need-hrs-shannon-control.trycloudflare.com";

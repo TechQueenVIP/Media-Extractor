@@ -39,6 +39,14 @@ function escapeHtml(value) {
   }[ch]));
 }
 
+function describeError(err) {
+  const msg = String(err?.message || err || '');
+  if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+    return 'Cannot reach the server. It may be offline or starting up — try again in a moment.';
+  }
+  return msg || 'Something went wrong.';
+}
+
 function showLookupError(message) {
   const el = $('lookupError');
   el.textContent = message || 'Could not inspect that link.';
@@ -110,7 +118,7 @@ async function inspectUrl(url) {
     currentMediaData = await res.json();
     renderMediaView(currentMediaData);
   } catch (err) {
-    showLookupError(err.message);
+    showLookupError(describeError(err));
   } finally {
     spinner.classList.add('hidden');
     btn.disabled = false;
@@ -281,7 +289,7 @@ async function triggerJob(options) {
     listenToEvents(job_id);
   } catch (err) {
     setBusy(false);
-    showJobFailure(err.message);
+    showJobFailure(describeError(err));
   }
 }
 
