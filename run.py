@@ -73,12 +73,50 @@ def get_js_runtime_options() -> dict:
     return {"js_runtimes": runtimes or {"deno": {}}}
 
 
+def normalize_cookie_jar(content: bytes) -> bytes:
+    """Accept either a Netscape cookie jar or a browser JSON cookie export."""
+    try:
+        text = content.decode("utf-8-sig").strip()
+    except UnicodeDecodeError:
+        return content
+    if not text or text[0] not in "[{":
+        return content
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return content
+    if isinstance(data, dict):
+        data = data.get("cookies")
+    if not isinstance(data, list):
+        return content
+    lines = ["# Netscape HTTP Cookie File"]
+    for c in data:
+        if not isinstance(c, dict):
+            continue
+        domain = str(c.get("domain") or "").strip()
+        name = str(c.get("name") or "").strip()
+        if not domain or not name:
+            continue
+        value = str(c.get("value") if c.get("value") is not None else "")
+        include_sub = "FALSE" if c.get("hostOnly") else "TRUE"
+        path = str(c.get("path") or "/")
+        secure = "TRUE" if c.get("secure") else "FALSE"
+        exp = c.get("expirationDate")
+        expiry = str(int(exp)) if exp and not c.get("session") else "0"
+        prefix = "#HttpOnly_" if c.get("httpOnly") else ""
+        lines.append("\t".join([prefix + domain, include_sub, path, secure, expiry, name, value]))
+    if len(lines) == 1:
+        return content
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
 def ensure_cookies_file() -> str:
     """Return a writable Netscape cookie jar.
 
     When YTDLP_COOKIES_FILE or YTDLP_COOKIES_B64 is set (e.g. a Render secret file),
-    its contents are copied to a writable runtime jar so yt-dlp can refresh it.
-    Otherwise an anonymous jar is created and yt-dlp fills it with visitor cookies.
+    its contents (Netscape jar or JSON cookie export) are copied to a writable runtime
+    jar so yt-dlp can refresh it. Otherwise an anonymous jar is created and yt-dlp
+    fills it with visitor cookies.
     """
     if COOKIES_SOURCE_FILE or COOKIES_SOURCE_B64:
         with _cookies_lock:
@@ -90,6 +128,7 @@ def ensure_cookies_file() -> str:
                 elif COOKIES_SOURCE_B64:
                     content = base64.b64decode(COOKIES_SOURCE_B64)
                 if content:
+                    content = normalize_cookie_jar(content)
                     existing = None
                     if os.path.exists(RUNTIME_COOKIES_FILE):
                         with open(RUNTIME_COOKIES_FILE, "rb") as fh:
