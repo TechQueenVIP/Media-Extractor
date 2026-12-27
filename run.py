@@ -191,8 +191,23 @@ def _parse_height(resolution: Optional[str]) -> Optional[int]:
     m = re.search(r"(\d+)", resolution or "")
     return int(m.group(1)) if m else None
 
+
+def format_resolution_label(fmt: dict) -> str:
+    height = fmt.get("height")
+    if height:
+        return f"{height}p"
+    res = str(fmt.get("resolution") or "").strip()
+    m = re.search(r"(\d{3,4})p", res)
+    if m:
+        return m.group(0)
+    format_id = str(fmt.get("format_id") or "").strip()
+    if format_id:
+        return format_id.upper() if len(format_id) <= 4 and format_id.isalpha() else format_id
+    return "Video"
+
+
 def pick_video_format(formats: List[dict], resolution: Optional[str]) -> Optional[dict]:
-    videos = [f for f in formats if f.get("vcodec") not in (None, "none") and f.get("url")]
+    videos = [f for f in formats if f.get("vcodec") != "none" and f.get("video_ext") != "none" and f.get("url")]
     target_height = _parse_height(resolution)
     if target_height:
         exact = [f for f in videos if f.get("height") == target_height]
@@ -200,6 +215,15 @@ def pick_video_format(formats: List[dict], resolution: Optional[str]) -> Optiona
             videos = exact
         else:
             videos = [f for f in videos if (f.get("height") or 0) <= target_height] or videos
+    elif resolution:
+        target = resolution.strip().lower()
+        matched = [
+            f for f in videos
+            if str(f.get("format_id") or "").lower() == target
+            or format_resolution_label(f).lower() == target
+        ]
+        if matched:
+            videos = matched
     if not videos:
         return None
 
@@ -213,7 +237,7 @@ def pick_video_format(formats: List[dict], resolution: Optional[str]) -> Optiona
         else:
             codec_rank = 1
         proto_rank = 1 if f.get("protocol") == "https" else 0
-        return (codec_rank, f.get("height") or 0, proto_rank, f.get("tbr") or 0, f.get("fps") or 0)
+        return (codec_rank, f.get("height") or 0, proto_rank, f.get("tbr") or 0, f.get("fps") or 0, f.get("quality") or 0)
 
     return max(videos, key=score)
 
@@ -421,7 +445,7 @@ def select_job_formats(info: dict, target_format: str, resolution: Optional[str]
         # Some clients (e.g. web_embedded HLS) only offer muxed video+audio
         muxed = [
             f for f in formats
-            if f.get("url") and f.get("vcodec") not in (None, "none") and f.get("acodec") not in (None, "none")
+            if f.get("url") and f.get("vcodec") != "none" and f.get("video_ext") != "none" and f.get("acodec") != "none"
         ]
         if not muxed:
             raise RuntimeError("No downloadable audio stream found.")
@@ -429,7 +453,7 @@ def select_job_formats(info: dict, target_format: str, resolution: Optional[str]
     video_fmt = pick_video_format(formats, resolution)
     if not video_fmt:
         raise RuntimeError(f"No video stream available for {resolution or 'requested quality'}.")
-    has_audio = video_fmt.get("acodec") not in (None, "none")
+    has_audio = video_fmt.get("acodec") != "none"
     audio_fmt = None if has_audio else pick_audio_format(formats, prefer_aac=True)
     return video_fmt, audio_fmt
 
@@ -714,11 +738,12 @@ def direct_video_options(info: dict) -> List[dict]:
         if (
             f.get("url")
             and f.get("protocol") in ("http", "https")
-            and f.get("vcodec") not in (None, "none")
-            and f.get("acodec") not in (None, "none")
+            and f.get("vcodec") != "none"
+            and f.get("video_ext") != "none"
+            and f.get("acodec") != "none"
             and f.get("ext") == "mp4"
         ):
-            resolution = f"{f.get('height')}p" if f.get("height") else (f.get("resolution") or "Video")
+            resolution = format_resolution_label(f)
             if resolution in seen:
                 continue
             seen.add(resolution)
@@ -727,14 +752,17 @@ def direct_video_options(info: dict) -> List[dict]:
                 "format_id": f.get("format_id"),
                 "ext": "mp4",
                 "direct_url": f.get("url"),
+                "http_headers": f.get("http_headers") or {},
             })
-    options.sort(key=lambda o: int(re.search(r"(\d+)", o["resolution"]).group(1)) if re.search(r"(\d+)", o["resolution"]) else 0)
+    options.sort(key=lambda o: int(re.search(r"(\d+)", o["resolution"]).group(1)) if re.search(r"(\d+)p$", o["resolution"]) else 0)
     return options
 
 
-def url_is_streamable(url: str) -> bool:
+def url_is_streamable(url: str, headers: Optional[dict] = None) -> bool:
     try:
-        r = requests.get(url, headers={"Range": "bytes=0-1023"}, timeout=15, stream=True)
+        req_headers = dict(headers or {})
+        req_headers["Range"] = "bytes=0-1023"
+        r = requests.get(url, headers=req_headers, timeout=15, stream=True)
         ok = r.status_code in (200, 206)
         r.close()
         return ok
@@ -743,8 +771,28 @@ def url_is_streamable(url: str) -> bool:
 
 
 def working_direct_options(info: dict) -> List[dict]:
-    options = direct_video_options(info)
-    return [o for o in options if url_is_streamable(o["direct_url"])]
+    working = []
+    for o in direct_video_options(info):
+        if url_is_streamable(o["direct_url"], o.get("http_headers")):
+            working.append({k: v for k, v in o.items() if k != "http_headers"})
+    return working
+
+
+def muxed_video_options(url: str, formats: List[dict]) -> List[dict]:
+    if "youtu" in url.lower():
+        dash_res = ["1080p", "2160p"]
+        return [{"resolution": r} for r in dash_res if any(f.get("resolution") == r or str(f.get("height")) in r for f in formats)]
+    options = []
+    seen = set()
+    for f in formats:
+        if f.get("url") and f.get("vcodec") != "none" and f.get("video_ext") != "none" and f.get("acodec") != "none":
+            resolution = format_resolution_label(f)
+            if resolution in seen:
+                continue
+            seen.add(resolution)
+            options.append({"resolution": resolution})
+    options.sort(key=lambda o: int(re.search(r"(\d+)", o["resolution"]).group(1)) if re.search(r"(\d+)p$", o["resolution"]) else 0)
+    return options
 
 
 @app.post("/api/v1/extract")
@@ -767,8 +815,7 @@ def extract(req: ExtractReq):
                 if direct_video:
                     break
 
-        dash_res = ["1080p", "2160p"]
-        muxed_video = [{"resolution": r} for r in dash_res if any(f.get("resolution") == r or str(f.get("height")) in r for f in formats)]
+        muxed_video = muxed_video_options(req.url, formats)
 
         preview_audio = next((f["url"] for f in reversed(formats) if f.get("vcodec") == "none" and f.get("acodec") != "none" and f.get("url")), None)
 

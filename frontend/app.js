@@ -211,7 +211,7 @@ function renderMediaView(data) {
       <span class="tile-icon" aria-hidden="true">${ICONS.film}</span>
       <span class="tile-text">
         <span class="tile-title">${escapeHtml(res)} · MP4</span>
-        <span class="tile-sub">${res === '2160p' ? '4K · muxed' : 'Full HD · muxed'}</span>
+        <span class="tile-sub">${res === '2160p' ? '4K · muxed' : res === '1080p' ? 'Full HD · muxed' : 'Video · muxed'}</span>
       </span>`;
     btn.addEventListener('click', () => triggerJob({ target_format: 'mp4', resolution: res }));
     videoContainer.appendChild(btn);
