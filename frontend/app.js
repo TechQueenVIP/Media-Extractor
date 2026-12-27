@@ -130,12 +130,15 @@ function renderMediaView(data) {
   $('lookupError').classList.add('hidden');
 
   const thumb = $('mediaThumbnail');
+  const thumbWrap = thumb.closest('.thumb-wrap');
   if (data.thumbnail) {
     thumb.src = data.thumbnail;
     thumb.style.visibility = 'visible';
+    thumbWrap.style.display = '';
   } else {
     thumb.removeAttribute('src');
     thumb.style.visibility = 'hidden';
+    thumbWrap.style.display = 'none';
   }
 
   $('mediaTitle').textContent = data.title || 'Untitled media';
