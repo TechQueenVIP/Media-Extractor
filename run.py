@@ -871,39 +871,6 @@ def extract(req: ExtractReq):
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-@app.get("/api/v1/diag")
-def diag(clients: Optional[str] = None, url: str = "https://www.youtube.com/watch?v=jNQXAC9IVRw"):
-    jar = ensure_cookies_file()
-    info = {
-        "yt_dlp": yt_dlp.version.__version__,
-        "cookies_env_file": bool(COOKIES_SOURCE_FILE),
-        "cookies_env_b64": bool(COOKIES_SOURCE_B64),
-        "source_file_exists": bool(COOKIES_SOURCE_FILE and os.path.exists(COOKIES_SOURCE_FILE)),
-        "source_size": os.path.getsize(COOKIES_SOURCE_FILE) if COOKIES_SOURCE_FILE and os.path.exists(COOKIES_SOURCE_FILE) else 0,
-        "runtime_path": jar,
-        "runtime_size": os.path.getsize(jar) if os.path.exists(jar) else 0,
-    }
-    try:
-        with open(jar, encoding="utf-8", errors="ignore") as fh:
-            lines = [l for l in fh if l.strip() and (not l.startswith("#") or l.startswith("#HttpOnly_"))]
-        names = {l.rstrip("\n").split("\t")[5] for l in lines if "\t" in l}
-        info["cookie_count"] = len(lines)
-        info["has_login_info"] = "LOGIN_INFO" in names
-        info["has_secure_1psid"] = "__Secure-1PSID" in names
-        info["has_secure_ynid"] = "__Secure-YNID" in names
-    except Exception as e:
-        info["cookie_parse_error"] = str(e)
-    if clients:
-        try:
-            opts = get_ydl_options()
-            opts["extractor_args"] = {"youtube": {"player_client": [c.strip() for c in clients.split(",") if c.strip()]}}
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                data = ydl.extract_info(url, download=False)
-            info["probe"] = {"clients": clients, "ok": True, "title": data.get("title"), "n_formats": len(data.get("formats") or [])}
-        except Exception as e:
-            info["probe"] = {"clients": clients, "ok": False, "error": str(e)[:300]}
-    return info
-
 @app.post("/api/v1/jobs")
 async def create_job(payload: JobReq):
     import uuid
